@@ -1,0 +1,247 @@
+version: '3.8'
+
+services:
+  # Frontend
+  frontend:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html
+    networks:
+      - cloudvault-network
+    depends_on:
+      - api-gateway
+    restart: unless-stopped
+
+  # API Gateway
+  api-gateway:
+    build:
+      context: ./backend/api-gateway
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - USER_SERVICE_URL=http://user-service:8001
+      - FILE_SERVICE_URL=http://file-service:8002
+      - MEDIA_SERVICE_URL=http://media-processing-service:8003
+      - CONTENT_SERVICE_URL=http://content-moderation-service:8004
+      - AUTH_SERVICE_URL=http://auth-service:8005
+      - NOTIFICATION_SERVICE_URL=http://notification-service:8006
+      - SEARCH_SERVICE_URL=http://search-service:8007
+      - SHARING_SERVICE_URL=http://sharing-service:8008
+      - SECRET_KEY=your-secret-key-keep-it-safe
+    networks:
+      - cloudvault-network
+    depends_on:
+      - user-service
+      - file-service
+      - media-processing-service
+      - content-moderation-service
+    restart: unless-stopped
+
+  # User Service
+  user-service:
+    build:
+      context: ./backend/user-service
+      dockerfile: Dockerfile
+    ports:
+      - "8001:8001"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/cloudvault
+      - SECRET_KEY=your-secret-key-keep-it-safe
+      - ALGORITHM=HS256
+      - ACCESS_TOKEN_EXPIRE_MINUTES=30
+    networks:
+      - cloudvault-network
+    depends_on:
+      - db
+    restart: unless-stopped
+
+  # File Service
+  file-service:
+    build:
+      context: ./backend/file-service
+      dockerfile: Dockerfile
+    ports:
+      - "8002:8002"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/cloudvault
+      - SECRET_KEY=your-secret-key-keep-it-safe
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_ACCESS_KEY=minioadmin
+      - MINIO_SECRET_KEY=minioadmin
+      - MINIO_BUCKET_NAME=cloudvault
+      - MINIO_SECURE=False
+    networks:
+      - cloudvault-network
+    depends_on:
+      - db
+      - minio
+    restart: unless-stopped
+
+  # Media Processing Service
+  media-processing-service:
+    build:
+      context: ./backend/media-processing-service
+      dockerfile: Dockerfile
+    ports:
+      - "8003:8003"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/cloudvault
+      - SECRET_KEY=your-secret-key-keep-it-safe
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_ACCESS_KEY=minioadmin
+      - MINIO_SECRET_KEY=minioadmin
+      - MINIO_BUCKET_NAME=cloudvault
+      - MINIO_SECURE=False
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    networks:
+      - cloudvault-network
+    depends_on:
+      - db
+      - minio
+      - redis
+    restart: unless-stopped
+
+  # Content Moderation Service
+  content-moderation-service:
+    build:
+      context: ./backend/content-moderation-service
+      dockerfile: Dockerfile
+    ports:
+      - "8004:8004"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/cloudvault
+      - SECRET_KEY=your-secret-key-keep-it-safe
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_ACCESS_KEY=minioadmin
+      - MINIO_SECRET_KEY=minioadmin
+      - MINIO_BUCKET_NAME=cloudvault
+      - MINIO_SECURE=False
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    networks:
+      - cloudvault-network
+    depends_on:
+      - db
+      - minio
+      - redis
+    restart: unless-stopped
+
+  # Celery Worker for Media Processing
+  celery-media-worker:
+    build:
+      context: ./backend/media-processing-service
+      dockerfile: Dockerfile
+    command: celery -A main.celery worker --loglevel=info
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/cloudvault
+      - SECRET_KEY=your-secret-key-keep-it-safe
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_ACCESS_KEY=minioadmin
+      - MINIO_SECRET_KEY=minioadmin
+      - MINIO_BUCKET_NAME=cloudvault
+      - MINIO_SECURE=False
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    networks:
+      - cloudvault-network
+    depends_on:
+      - db
+      - minio
+      - redis
+    restart: unless-stopped
+
+  # Celery Worker for Content Moderation
+  celery-moderation-worker:
+    build:
+      context: ./backend/content-moderation-service
+      dockerfile: Dockerfile
+    command: celery -A main.celery worker --loglevel=info
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/cloudvault
+      - SECRET_KEY=your-secret-key-keep-it-safe
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_ACCESS_KEY=minioadmin
+      - MINIO_SECRET_KEY=minioadmin
+      - MINIO_BUCKET_NAME=cloudvault
+      - MINIO_SECURE=False
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    networks:
+      - cloudvault-network
+    depends_on:
+      - db
+      - minio
+      - redis
+    restart: unless-stopped
+
+  # Database
+  db:
+    image: postgres:14-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=cloudvault
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - cloudvault-network
+    restart: unless-stopped
+
+  # MinIO Object Storage
+  minio:
+    image: minio/minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    volumes:
+      - minio-data:/data
+    command: server /data --console-address ":9001"
+    networks:
+      - cloudvault-network
+    restart: unless-stopped
+
+  # Redis for Celery
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - cloudvault-network
+    restart: unless-stopped
+
+  # Elasticsearch (for Search Service)
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.6.0
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    networks:
+      - cloudvault-network
+    restart: unless-stopped
+
+networks:
+  cloudvault-network:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  minio-data:
+  redis-data:
+  elasticsearch-data:

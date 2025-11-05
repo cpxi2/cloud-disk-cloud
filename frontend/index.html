@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CloudVault - Secure Cloud Storage</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1E40AF',
+                        secondary: '#3B82F6',
+                        accent: '#60A5FA',
+                        light: '#EFF6FF',
+                        dark: '#1E3A8A'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif']
+                    },
+                    boxShadow: {
+                        'card': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                        'card-hover': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .bg-gradient-primary {
+                background: linear-gradient(135deg, theme('colors.primary'), theme('colors.secondary'));
+            }
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            }
+            .transition-all-300 {
+                transition: all 300ms ease-in-out;
+            }
+        }
+    </style>
+    <style>
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+        }
+        .login-bg {
+            background-image: url('https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/f0dd4958958b4623af24ea13a4abe1a8~tplv-a9rns2rl98-image.image?rcl=202511051442005DBB63638A023880B31A&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1764917013&x-signature=YHmN%2Bxq2tIarmhjq96Y%2Ftrd9NMk%3D');
+            background-size: cover;
+            background-position: center;
+            background-blend-mode: overlay;
+        }
+        .file-card {
+            transition: all 0.3s ease;
+        }
+        .file-card:hover {
+            transform: translateY(-5px);
+        }
+        .sidebar-item {
+            transition: all 0.2s ease;
+        }
+        .sidebar-item:hover {
+            background-color: rgba(59, 130, 246, 0.1);
+        }
+        .sidebar-item.active {
+            background-color: rgba(59, 130, 246, 0.2);
+            border-left: 4px solid #3B82F6;
+        }
+        .upload-area {
+            border: 2px dashed #CBD5E1;
+            transition: all 0.3s ease;
+        }
+        .upload-area:hover, .upload-area.dragover {
+            border-color: #3B82F6;
+            background-color: rgba(59, 130, 246, 0.05);
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Login Page -->
+    <div id="login-page" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-blue-50 to-blue-100">
+        <div class="w-full max-w-md">
+            <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                <div class="p-8">
+                    <div class="text-center mb-8">
+                        <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/208af0a72bd54977abd25d9bb858b7cf~tplv-a9rns2rl98-image.image?rcl=202511051442005DBB63638A023880B31A&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1764917005&x-signature=eLzWjFJkUcoCS%2BneA%2FiQx5zYmF4%3D" alt="CloudVault Logo" class="h-20 mx-auto mb-4">
+                        <h1 class="text-2xl font-bold text-gray-800">Welcome to CloudVault</h1>
+                        <p class="text-gray-600 mt-2">Securely store, manage, and process your media files</p>
+                    </div>
+                    
+                    <form id="login-form" class="space-y-6">
+                        <div>
+                            <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                            <input type="email" id="email" name="email" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" placeholder="your.email@example.com" required>
+                        </div>
+                        
+                        <div>
+                            <label for="password" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                            <input type="password" id="password" name="password" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" placeholder="••••••••" required>
+                        </div>
+                        
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center">
+                                <input id="remember-me" name="remember-me" type="checkbox" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                <label for="remember-me" class="ml-2 block text-sm text-gray-700">Remember me</label>
+                            </div>
+                            
+                            <a href="#" class="text-sm text-blue-600 hover:text-blue-500">Forgot password?</a>
+                        </div>
+                        
+                        <div>
+                            <button type="submit" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all">
+                                Sign in
+                            </button>
+                        </div>
+                    </form>
+                    
+                    <div class="mt-6 text-center">
+                        <p class="text-sm text-gray-600">
+                            Don't have an account? <a href="#" id="show-register" class="font-medium text-blue-600 hover:text-blue-500">Sign up</a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Register Page -->
+    <div id="register-page" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-blue-50 to-blue-100 hidden">
+        <div class="w-full max-w-md">
+            <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                <div class="p-8">
+                    <div class="text-center mb-8">
+                        <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/208af0a72bd54977abd25d9bb858b7cf~tplv-a9rns2rl98-image.image?rcl=202511051442005DBB63638A023880B31A&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1764917005&x-signature=eLzWjFJkUcoCS%2BneA%2FiQx5zYmF4%3D" alt="CloudVault Logo" class="h-20 mx-auto mb-4">
+                        <h1 class="text-2xl font-bold text-gray-800">Create your account</h1>
+                        <p class="text-gray-600 mt-2">Join CloudVault and start managing your media files</p>
+                    </div>
+                    
+                    <form id="register-form" class="space-y-6">
+                        <div>
+                            <label for="fullname" class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                            <input type="text" id="fullname" name="fullname" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" placeholder="John Doe" required>
+                        </div>
+                        
+                        <div>
+                            <label for="reg-email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                            <input type="email" id="reg-email" name="email" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" placeholder="your.email@example.com" required>
+                        </div>
+                        
+                        <div>
+                            <label for="reg-password" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                            <input type="password" id="reg-password" name="password" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" placeholder="••••••••" required>
+                        </div>
+                        
+                        <div>
+                            <label for="confirm-password" class="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label>
+                            <input type="password" id="confirm-password" name="confirm-password" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" placeholder="••••••••" required>
+                        </div>
+                        
+                        <div>
+                            <button type="submit" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all">
+                                Sign up
+                            </button>
+                        </div>
+                    </form>
+                    
+                    <div class="mt-6 text-center">
+                        <p class="text-sm text-gray-600">
+                            Already have an account? <a href="#" id="show-login" class="font-medium text-blue-600 hover:text-blue-500">Sign in</a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Dashboard -->
+    <div id="dashboard" class="hidden min-h-screen bg-gray-50">
+        <!-- Header -->
+        <header class="bg-white shadow-sm">
+            <div class="flex items-center justify-between px-6 py-3">
+                <div class="flex items-center space-x-4">
+                    <button id="sidebar-toggle" class="text-gray-500 hover:text-gray-700 focus:outline-none lg:hidden">
+                        <i class="fa fa-bars text-xl"></i>
+                    </button>
+                    <div class="flex items-center">
+                        <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/208af0a72bd54977abd25d9bb858b7cf~tplv-a9rns2rl98-image.image?rcl=202511051442005DBB63638A023880B31A&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1764917005&x-signature=eLzWjFJkUcoCS%2BneA%2FiQx5zYmF4%3D" alt="CloudVault Logo" class="h-8 w-auto">
+                        <h1 class="ml-2 text-xl font-bold text-gray-800">CloudVault</h1>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <div class="relative">
+                        <button class="text-gray-500 hover:text-gray-700 focus:outline-none">
+                            <i class="fa fa-bell text-xl"></i>
+                            <span class="absolute top-0 right-0 h-2 w-2 rounded-full bg-red-500"></span>
+                        </button>
+                    </div>
+                    
+                    <div class="relative">
+                        <button id="user-menu-button" class="flex items-center space-x-2 focus:outline-none">
+                            <div class="h-8 w-8 rounded-full bg-blue-500 flex items-center justify-center text-white">
+                                <span>JD</span>
+                            </div>
+                            <span class="text-sm font-medium text-gray-700 hidden md:block">John Doe</span>
+                            <i class="fa fa-chevron-down text-xs text-gray-500"></i>
+                        </button>
+                        
+                        <div id="user-menu" class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-10 hidden">
+                            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Profile</a>
+                            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Settings</a>
+                            <a href="#" id="logout-button" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Logout</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+        
+        <div class="flex">
+            <!-- Sidebar -->
+            <aside id="sidebar" class="w-64 bg-white shadow-sm h-[calc(100vh-64px)] fixed lg:relative z-10 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out">
+                <div class="p-4">
+                    <div class="space-y-1">
+                        <button class="sidebar-item active flex items-center px-4 py-2 text-gray-700 rounded-lg w-full text-left">
+                            <i class="fa fa-home w-5 h-5 mr-3 text-blue-500"></i>
+                            <span>Dashboard</span>
+                        </button>
+                        
+                        <button class="sidebar-item flex items-center px-4 py-2 text-gray-700 rounded-lg w-full text-left">
+                            <i class="fa fa-image w-5 h-5 mr-3 text-gray-500"></i>
+                            <span>Photos</span>
+                        </button>
+                        
+                        <button class="sidebar-item flex items-center px-4 py-2 text-gray-700 rounded-lg w-full text-left">
+                            <i class="fa fa-video-camera w-5 h-5 mr-3 text-gray-500"></i>
+                            <span>Videos</span>
+                        </button>
+                        
+                        <button class="sidebar-item flex items-center px-4 py-2 text-gray-700 rounded-lg w-full text-left">
+                            <i class="fa fa-folder w-5 h-5 mr-3 text-gray-500"></i>
+                            <span>Folders</span>
+                        </button>
+                        
+                        <button class="sidebar-item flex items-center px-4 py-2 text-gray-700 rounded-lg w-full text-left">
+                            <i class="fa fa-share-alt w-5 h-5 mr-3 text-gray-500"></i>
+                            <span>Shared</span>
+                        </button>
+                        
+                        <button class="sidebar-item flex items-center px-4 py-2 text-gray-700 rounded-lg w-full text-left">
+                            <i class="fa fa-trash w-5 h-5 mr-3 text-gray-500"></i>
+                            <span>Trash</span>
+                        </button>
+                    </div>
+                    
+                    <div class="mt-8">
+                        <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 mb-2">My Folders</h3>
+                        <div class="space-y-1">
+                            <button class="sidebar-item flex items-center px-4 py-2 text-gray-700 rounded-lg w-full text-left">
+                                <i class="fa fa-folder-o w-5 h-5 mr-3 text-yellow-500"></i>
+                                <span>Work</span>
+                            </button>
+                            
+                            <button class="sidebar-item flex items-center px-4 py-2 text-gray-700 rounded-lg w-full text-left">
+                                <i class="fa fa-folder-o w-5 h-5 mr-3 text-green-500"></i>
+                                <span>Personal</span>
+                            </button>
+                            
+                            <button class="sidebar-item flex items-center px-4 py-2 text-gray-700 rounded-lg w-full text-left">
+                                <i class="fa fa-folder-o w-5 h-5 mr-3 text-purple-500"></i>
+                                <span>Projects</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-8">
+                        <button class="flex items-center justify-center px-4 py-2 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 w-full">
+                            <i class="fa fa-plus mr-2"></i>
+                            <span>Create Folder</span>
+                        </button>
+                    </div>
+                </div>
+            </aside>
+            
+            <!-- Main Content -->
+            <main class="flex-1 lg:ml-64 p-6">
+                <div class="mb-6 flex flex-col md:flex-row md:items-center md:justify-between">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-800">Dashboard</h2>
+                        <p class="text-gray-600 mt-1">Manage your files and folders</p>
+                    </div>
+                    
+                    <div class="mt-4 md:mt-0 flex space-x-3">
+                        <div class="relative">
+                            <input type="text" placeholder="Search files..." class="w-full md:w-64 pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <i class="fa fa-search absolute left-3 top-3 text-gray-400"></i>
+                        </div>
+                        
+                        <div class="flex space-x-2">
+                            <button class="flex items-center justify-center p-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">
+                                <i class="fa fa-th-large"></i>
+                            </button>
+                            
+                            <button class="flex items-center justify-center p-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">
+                                <i class="fa fa-list"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Storage Info -->
+                <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+                        <div>
+                            <h3 class="text-lg font-medium text-gray-800">Storage</h3>
+                            <p class="text-gray-600 mt-1">You're using 1.2 GB of 10 GB</p>
+                        </div>
+                        
+                        <div class="mt-4 md:mt-0 w-full md:w-1/2">
+                            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                <div class="bg-blue-600 h-2.5 rounded-full" style="width: 12%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Upload Area -->
+                <div id="upload-area" class="upload-area rounded-xl p-8 mb-6 text-center">
+                    <i class="fa fa-cloud-upload text-4xl text-gray-400 mb-4"></i>
+                    <h3 class="text-lg font-medium text-gray-800 mb-2">Drag and drop files here</h3>
+                    <p class="text-gray-600 mb-4">or</p>
+                    <label for="file-input" class="inline-flex items-center px-4 py-2 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 cursor-pointer">
+                        <i class="fa fa-upload mr-2"></i>
+                        <span>Select Files</span>
+                        <input id="file-input" type="file" class="hidden" multiple>
+                    </label>
+                </div>
+                
+                <!-- Recent Files -->
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-lg font-medium text-gray-800">Recent Files</h3>
+                        <div class="flex space-x-2">
+                            <button class="text-sm text-gray-600 hover:text-gray-800">
+                                <i class="fa fa-sort-amount-desc mr-1"></i>
+                                <span>Sort by</span>
+                            </button>
+                            <button class="text-sm text-gray-600 hover:text-gray-800">
+                                <i class="fa fa-filter mr-1"></i>
+                                <span>Filter</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                        <!-- File Card - Image -->
+                        <div class="file-card bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-card-hover">
+                            <div class="relative">
+                                <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/f0dd4958958b4623af24ea13a4abe1a8~tplv-a9rns2rl98-image.image?rcl=202511051442005DBB63638A023880B31A&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1764917013&x-signature=YHmN%2Bxq2tIarmhjq96Y%2Ftrd9NMk%3D" alt="Image" class="w-full h-32 object-cover">
+                                <div class="absolute top-2 right-2 opacity-0 file-card:hover:opacity-100 transition-opacity">
+                                    <button class="bg-white rounded-full p-1 shadow-sm text-gray-700 hover:text-blue-600">
+                                        <i class="fa fa-ellipsis-v"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="p-3">
+                                <h4 class="text-sm font-medium text-gray-800 truncate">Beach Vacation.jpg</h4>
+                                <p class="text-xs text-gray-500 mt-1">2.4 MB · JPG</p>
+                            </div>
+                        </div>
+                        
+                        <!-- File Card - Video -->
+                        <div class="file-card bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-card-hover">
+                            <div class="relative">
+                                <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/f0dd4958958b4623af24ea13a4abe1a8~tplv-a9rns2rl98-image.image?rcl=202511051442005DBB63638A023880B31A&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1764917013&x-signature=YHmN%2Bxq2tIarmhjq96Y%2Ftrd9NMk%3D" alt="Video" class="w-full h-32 object-cover">
+                                <div class="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center">
+                                    <i class="fa fa-play-circle text-white text-4xl"></i>
+                                </div>
+                                <div class="absolute top-2 right-2 opacity-0 file-card:hover:opacity-100 transition-opacity">
+                                    <button class="bg-white rounded-full p-1 shadow-sm text-gray-700 hover:text-blue-600">
+                                        <i class="fa fa-ellipsis-v"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="p-3">
+                                <h4 class="text-sm font-medium text-gray-800 truncate">Mountain Trip.mp4</h4>
+                                <p class="text-xs text-gray-500 mt-1">45.7 MB · MP4</p>
+                            </div>
+                        </div>
+                        
+                        <!-- File Card - Image -->
+                        <div class="file-card bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-card-hover">
+                            <div class="relative">
+                                <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/f0dd4958958b4623af24ea13a4abe1a8~tplv-a9rns2rl98-image.image?rcl=202511051442005DBB63638A023880B31A&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1764917013&x-signature=YHmN%2Bxq2tIarmhjq96Y%2Ftrd9NMk%3D" alt="Image" class="w-full h-32 object-cover">
+                                <div class="absolute top-2 right-2 opacity-0 file-card:hover:opacity-100 transition-opacity">
+                                    <button class="bg-white rounded-full p-1 shadow-sm text-gray-700 hover:text-blue-600">
+                                        <i class="fa fa-ellipsis-v"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="p-3">
+                                <h4 class="text-sm font-medium text-gray-800 truncate">Cityscape.jpg</h4>
+                                <p class="text-xs text-gray-500 mt-1">1.8 MB · JPG</p>
+                            </div>
+                        </div>
+                        
+                        <!-- File Card - Folder -->
+                        <div class="file-card bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-card-hover">
+                            <div class="p-6 flex items-center justify-center bg-gray-50">
+                                <i class="fa fa-folder text-5xl text-yellow-500"></i>
+                            </div>
+                            <div class="p-3">
+                                <h4 class="text-sm font-medium text-gray-800 truncate">Work Projects</h4>
+                                <p class="text-xs text-gray-500 mt-1">12 files</p>
+                            </div>
+                        </div>
+                        
+                        <!-- File Card - Image -->
+                        <div class="file-card bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-card-hover">
+                            <div class="relative">
+                                <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/f0dd4958958b4623af24ea13a4abe1a8~tplv-a9rns2rl98-image.image?rcl=202511051442005DBB63638A023880B31A&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1764917013&x-signature=YHmN%2Bxq2tIarmhjq96Y%2Ftrd9NMk%3D" alt="Image" class="w-full h-32 object-cover">
+                                <div class="absolute top-2 right-2 opacity-0 file-card:hover:opacity-100 transition-opacity">
+                                    <button class="bg-white rounded-full p-1 shadow-sm text-gray-700 hover:text-blue-600">
+                                        <i class="fa fa-ellipsis-v"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="p-3">
+                                <h4 class="text-sm font-medium text-gray-800 truncate">Forest.jpg</h4>
+                                <p class="text-xs text-gray-500 mt-1">3.2 MB · JPG</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+    
+    <!-- File Preview Modal -->
+    <div id="file-preview-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-4xl max-h-[90vh] overflow-hidden">
+            <div class="flex items-center justify-between p-4 border-b">
+                <h3 class="text-lg font-medium text-gray-800">File Preview</h3>
+                <button id="close-preview" class="text-gray-500 hover:text-gray-700 focus:outline-none">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <div class="p-6 flex flex-col md:flex-row">
+                <div class="md:w-2/3">
+                    <div class="bg-gray-100 rounded-lg flex items-center justify-center h-96">
+                        <img id="preview-image" src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/f0dd4958958b4623af24ea13a4abe1a8~tplv-a9rns2rl98-image.image?rcl=202511051442005DBB63638A023880B31A&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1764917013&x-signature=YHmN%2Bxq2tIarmhjq96Y%2Ftrd9NMk%3D" alt="Preview" class="max-h-full max-w-full">
+                    </div>
+                </div>
+                
+                <div class="md:w-1/3 mt-6 md:mt-0 md:pl-6">
+                    <h4 class="text-xl font-bold text-gray-800 mb-2">Beach Vacation.jpg</h4>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <p class="text-sm text-gray-500">Size</p>
+                            <p class="text-gray-800">2.4 MB</p>
+                        </div>
+                        
+                        <div>
+                            <p class="text-sm text-gray-500">Type</p>
+                            <p class="text-gray-800">JPG Image</p>
+                        </div>
+                        
+                        <div>
+                            <p class="text-sm text-gray-500">Uploaded</p>
+                            <p class="text-gray-800">Today, 10:30 AM</p>
+                        </div>
+                        
+                        <div>
+                            <p class="text-sm text-gray-500">Dimensions</p>
+                            <p class="text-gray-800">1920 × 1080 pixels</p>
+                        </div>
+                        
+                        <div>
+                            <p class="text-sm text-gray-500">Categories</p>
+                            <div class="flex flex-wrap gap-2 mt-1">
+                                <span class="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full">Nature</span>
+                                <span class="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full">Beach</span>
+                                <span class="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full">Vacation</span>
+                            </div>
+                        </div>
+                        
+                        <div class="pt-4 border-t">
+                            <h5 class="text-sm font-medium text-gray-700 mb-2">AI Analysis</h5>
+                            <div class="space-y-2">
+                                <div>
+                                    <p class="text-xs text-gray-500">Content Safety</p>
+                                    <div class="flex items-center">
+                                        <span class="text-sm text-green-600 font-medium mr-2">Safe</span>
+                                        <div class="w-full bg-gray-200 rounded-full h-1.5">
+                                            <div class="bg-green-500 h-1.5 rounded-full" style="width: 95%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div>
+                                    <p class="text-xs text-gray-500">Image Quality</p>
+                                    <div class="flex items-center">
+                                        <span class="text-sm text-blue-600 font-medium mr-2">High</span>
+                                        <div class="w-full bg-gray-200 rounded-full h-1.5">
+                                            <div class="bg-blue-500 h-1.5 rounded-full" style="width: 85%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="pt-4 border-t flex space-x-2">
+                            <button class="flex-1 flex items-center justify-center px-4 py-2 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700">
+                                <i class="fa fa-download mr-2"></i>
+                                <span>Download</span>
+                            </button>
+                            
+                            <button class="flex-1 flex items-center justify-center px-4 py-2 border border-gray-300 rounded-lg shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                                <i class="fa fa-share-alt mr-2"></i>
+                                <span>Share</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // DOM Elements
+        const loginPage = document.getElementById('login-page');
+        const registerPage = document.getElementById('register-page');
+        const dashboard = document.getElementById('dashboard');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarToggle = document.getElementById('sidebar-toggle');
+        const userMenuButton = document.getElementById('user-menu-button');
+        const userMenu = document.getElementById('user-menu');
+        const logoutButton = document.getElementById('logout-button');
+        const loginForm = document.getElementById('login-form');
+        const registerForm = document.getElementById('register-form');
+        const showRegister = document.getElementById('show-register');
+        const showLogin = document.getElementById('show-login');
+        const uploadArea = document.getElementById('upload-area');
+        const fileInput = document.getElementById('file-input');
+        const filePreviewModal = document.getElementById('file-preview-modal');
+        const closePreview = document.getElementById('close-preview');
+        const fileCards = document.querySelectorAll('.file-card');
+        
+        // Toggle between login and register pages
+        showRegister.addEventListener('click', (e) => {
+            e.preventDefault();
+            loginPage.classList.add('hidden');
+            registerPage.classList.remove('hidden');
+        });
+        
+        showLogin.addEventListener('click', (e) => {
+            e.preventDefault();
+            registerPage.classList.add('hidden');
+            loginPage.classList.remove('hidden');
+        });
+        
+        // Toggle sidebar on mobile
+        sidebarToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('-translate-x-full');
+        });
+        
+        // Toggle user menu
+        userMenuButton.addEventListener('click', () => {
+            userMenu.classList.toggle('hidden');
+        });
+        
+        // Close user menu when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!userMenuButton.contains(e.target) && !userMenu.contains(e.target)) {
+                userMenu.classList.add('hidden');
+            }
+        });
+        
+        // Handle login form submission
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            // Simulate login
+            loginPage.classList.add('hidden');
+            dashboard.classList.remove('hidden');
+        });
+        
+        // Handle register form submission
+        registerForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            // Simulate registration
+            registerPage.classList.add('hidden');
+            dashboard.classList.remove('hidden');
+        });
+        
+        // Handle logout
+        logoutButton.addEventListener('click', (e) => {
+            e.preventDefault();
+            dashboard.classList.add('hidden');
+            loginPage.classList.remove('hidden');
+        });
+        
+        // Handle file upload
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                // Simulate file upload
+                alert(`${e.target.files.length} file(s) selected for upload`);
+            }
+        });
+        
+        // Drag and drop functionality
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, preventDefaults, false);
+        });
+        
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        
+        ['dragenter', 'dragover'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, highlight, false);
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, unhighlight, false);
+        });
+        
+        function highlight() {
+            uploadArea.classList.add('dragover');
+        }
+        
+        function unhighlight() {
+            uploadArea.classList.remove('dragover');
+        }
+        
+        uploadArea.addEventListener('drop', handleDrop, false);
+        
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            
+            if (files.length > 0) {
+                // Simulate file upload
+                alert(`${files.length} file(s) dropped for upload`);
+            }
+        }
+        
+        // File preview functionality
+        fileCards.forEach(card => {
+            card.addEventListener('click', () => {
+                filePreviewModal.classList.remove('hidden');
+            });
+        });
+        
+        closePreview.addEventListener('click', () => {
+            filePreviewModal.classList.add('hidden');
+        });
+        
+        // Close modal when clicking outside
+        filePreviewModal.addEventListener('click', (e) => {
+            if (e.target === filePreviewModal) {
+                filePreviewModal.classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
